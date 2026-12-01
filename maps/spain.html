@@ -71,6 +71,9 @@ select{font:15px var(--f-body);padding:7px 10px;border:1px solid var(--line);bor
 .site .coord{font-family:var(--f-mono);font-size:12px;color:var(--ink-3)}
 .hero{display:grid;gap:4px;padding:16px 18px;background:#1a252c;color:#f2f1f1;border-radius:8px}
 .hero .big small,.hero .cap{color:#c3c8d2!important}
+.hero .co2{margin-top:6px;padding-top:8px;border-top:1px solid #33405f;font-size:15px;color:#f2f1f1}
+.hero .co2 b{font-weight:600}
+.sl select,.sl input[type=number]{width:100%;font:14px var(--f-body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .hero .big{font-family:var(--f-display);font-weight:500;letter-spacing:-.02em;font-size:clamp(34px,5vw,46px);line-height:1;font-variant-numeric:tabular-nums}
 .hero .big small{font-size:.45em;font-weight:600;color:var(--ink-2);margin-left:4px}
 .hero .cap{font-size:13px;color:var(--ink-2)}
@@ -160,6 +163,7 @@ footer b{color:var(--ink-2);font-weight:600}
       <div class="hero">
         <div class="big" id="bigVal">–</div>
         <div class="cap" id="bigCap"></div>
+        <div class="co2" id="bigCo2"></div>
       </div>
 
       <div class="kv">
@@ -188,6 +192,18 @@ footer b{color:var(--ink-2);font-weight:600}
           <input type="range" id="loss" min="0" max="30" step="1" value="0">
           <span class="note">Piping and heat-exchanger losses between collector and consumer circuit.</span>
         </div>
+        <div class="sl">
+          <label for="fuel">Heat source replaced</label><output id="cfOut" for="fuel"></output>
+          <select id="fuel">
+            <option value="gas">Natural gas boiler</option>
+            <option value="oil">Heating oil or diesel boiler</option>
+            <option value="lpg">LPG boiler</option>
+            <option value="coal">Coal boiler</option>
+            <option value="custom">Custom factor</option>
+          </select>
+          <input type="number" id="cfCustom" min="0" max="2" step="0.001" value="0.200" aria-label="Custom emission factor in kg CO2e per kWh of heat" hidden>
+          <span class="note">Used for CO₂e avoided. Factor in kg CO₂e per kWh of heat delivered; enter your own for grid electricity or another source.</span>
+        </div>
       </details>
     </section>
   </div>
@@ -203,6 +219,7 @@ footer b{color:var(--ink-2);font-weight:600}
           <th data-k="dni">DNI kWh/m²·yr</th>
           <th data-k="lc10">LC10 HW MWh/yr</th>
           <th data-k="lc20">LC20 HW MWh/yr</th>
+          <th data-k="co2">CO₂e t/yr</th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -210,7 +227,7 @@ footer b{color:var(--ink-2);font-weight:600}
   </section>
 
   <footer>
-    <div><b>How the estimate is made.</b> Annual heat = DNI × aperture area × optical efficiency × (1 − loop losses), the same model as the Helixis thermal calculator. Apertures: LC10 HW 10.2 m², LC20 HW 20.4 m². Dual-axis tracking means the collector sees the full DNI.</div>
+    <div><b>How the estimate is made.</b> Annual heat = DNI × aperture area × optical efficiency × (1 − loop losses), the same model as the Helixis thermal calculator. Apertures: LC10 HW 10.2 m², LC20 HW 20.4 m². Dual-axis tracking means the collector sees the full DNI. CO₂e avoided = heat × emission factor of the heat source it replaces, in kg CO₂e per kWh of heat: natural gas 0.224, heating oil or diesel 0.314, LPG 0.252, coal 0.426. These are IPCC 2006 default combustion factors divided by typical boiler efficiencies (90 %, 85 %, 90 %, 80 %); upstream fuel-supply emissions and the collector’s own pump and tracker power are not included.</div>
     <div><b>Data.</b> Long-term average DNI from Global Solar Atlas (Solargis model, data version 2.2.68, updated April 2026), sampled on a 0.25° grid (about 28 × 21 km) and interpolated between points. Values vary over short distances in the Pyrenees, the Cantabrian Mountains and the Sierra Nevada; check the exact site before quoting. Mainland Spain and the Balearic Islands; the Canary Islands are not included.</div>
     <div><b>Scope.</b> A first-look estimate for screening sites, not a performance guarantee. Real output also depends on operating temperature, heat demand, shading, wind parking and availability. For an offer, run a site study on hourly data.</div>
   </footer>
@@ -247,7 +264,9 @@ function sample(lat,lon){
 }
 
 // ---- state ----
-const st={model:"LC10",units:1,eta:0.745,loss:0,sel:{lat:40.42,lon:-3.70,name:"Madrid"},sort:{k:"dni",dir:-1}};
+const FUELS={gas:{label:"a natural gas boiler",f:0.224},oil:{label:"a heating oil or diesel boiler",f:0.314},lpg:{label:"an LPG boiler",f:0.252},coal:{label:"a coal boiler",f:0.426},custom:{label:"the heat source you entered",f:null}};
+const fmtT=t=>t<10?t.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}):Math.round(t).toLocaleString("en-US");
+const st={model:"LC10",units:1,eta:0.745,loss:0,sel:{lat:40.42,lon:-3.70,name:"Madrid"},fuel:"gas",cf:0.224,sort:{k:"dni",dir:-1}};
 const yieldPerUnit=(dni,m)=>dni*AP[m]*st.eta*(1-st.loss); // kWh
 const fmtMWh=v=>v>=100000?(v/1000).toLocaleString("en-US",{maximumFractionDigits:0}):(v/1000).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmtInt=v=>Math.round(v).toLocaleString("en-US");
@@ -336,6 +355,7 @@ function update(){
   $("siteCoord").textContent=`${st.sel.lat.toFixed(2)}° N, ${st.sel.lon.toFixed(2)}° E`;
   $("bigVal").innerHTML=`${fmtMWh(tot)}<small>MWh/yr</small>`;
   $("bigCap").textContent=`${st.units} × ${name} · ${fmtInt(tot)} kWh of heat per year`;
+  $("bigCo2").innerHTML=`≈ <b>${fmtT(tot*st.cf/1000)} t CO₂e</b> avoided per year, replacing ${FUELS[st.fuel].label}`;
   $("kDni").textContent=fmtInt(dni)+" kWh/m²";
   $("kLc10").textContent=fmtMWh(per10)+" MWh";
   $("kLc20").textContent=fmtMWh(per20)+" MWh";
@@ -366,11 +386,11 @@ function ticks(){const vs=[1300,1550,1800,2050,2300];
   $("ticks").innerHTML=vs.map(d=>`<span>${(yieldPerUnit(d,st.model)/1000).toFixed(1)}</span>`).join("");}
 function renderTable(){
   $("tblHint").textContent=(st.units>1?`Values for ${st.units} units`:"Values for one unit")+" with the assumptions above. Click a column to sort, a row to show it on the map.";
-  const rows=CITIES.map(c=>{const v=sample(c.lat,c.lon);return {...c,dni:v[0],lc10:yieldPerUnit(v[0],"LC10")*st.units,lc20:yieldPerUnit(v[0],"LC20")*st.units};});
+  const rows=CITIES.map(c=>{const v=sample(c.lat,c.lon);return {...c,dni:v[0],lc10:yieldPerUnit(v[0],"LC10")*st.units,lc20:yieldPerUnit(v[0],"LC20")*st.units,co2:yieldPerUnit(v[0],st.model)*st.units*st.cf/1000};});
   const {k,dir}=st.sort; rows.sort((a,b)=>(typeof a[k]==="string"?a[k].localeCompare(b[k]):a[k]-b[k])*dir);
   const mx=Math.max(...rows.map(r=>r.dni));
-  $("tbl").querySelector("tbody").innerHTML=rows.map(r=>`<tr data-n="${r.name}" class="${r.name===st.sel.name?"sel":""}"><td>${r.name}</td><td style="font-family:var(--f-body)">${r.region}</td><td><span class="cellbar" style="width:${Math.round(48*r.dni/mx)}px"></span>${fmtInt(r.dni)}</td><td>${fmtMWh(r.lc10)}</td><td>${fmtMWh(r.lc20)}</td></tr>`).join("");
-  $("tbl").querySelectorAll("th").forEach(th=>{const a=th.dataset.k===k;th.setAttribute("aria-sort",a?(dir>0?"ascending":"descending"):"none");const lab={lc10:`LC10 HW${st.units>1?" × "+st.units:""} MWh/yr`,lc20:`LC20 HW${st.units>1?" × "+st.units:""} MWh/yr`};th.textContent=(lab[th.dataset.k]||th.textContent.replace(/ [▲▼]$/,""))+(a?(dir>0?" ▲":" ▼"):"");});
+  $("tbl").querySelector("tbody").innerHTML=rows.map(r=>`<tr data-n="${r.name}" class="${r.name===st.sel.name?"sel":""}"><td>${r.name}</td><td style="font-family:var(--f-body)">${r.region}</td><td><span class="cellbar" style="width:${Math.round(48*r.dni/mx)}px"></span>${fmtInt(r.dni)}</td><td>${fmtMWh(r.lc10)}</td><td>${fmtMWh(r.lc20)}</td><td>${fmtT(r.co2)}</td></tr>`).join("");
+  $("tbl").querySelectorAll("th").forEach(th=>{const a=th.dataset.k===k;th.setAttribute("aria-sort",a?(dir>0?"ascending":"descending"):"none");const lab={lc10:`LC10 HW${st.units>1?" × "+st.units:""} MWh/yr`,lc20:`LC20 HW${st.units>1?" × "+st.units:""} MWh/yr`,co2:`CO₂e t/yr · ${st.model==="LC10"?"LC10":"LC20"} HW${st.units>1?" × "+st.units:""}`};th.textContent=(lab[th.dataset.k]||th.textContent.replace(/ [▲▼]$/,""))+(a?(dir>0?" ▲":" ▼"):"");});
 }
 $("tbl").querySelector("thead").addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const k=th.dataset.k;st.sort={k,dir:st.sort.k===k?-st.sort.dir:(k==="name"||k==="region"?1:-1)};renderTable();});
 $("tbl").querySelector("tbody").addEventListener("click",e=>{const tr=e.target.closest("tr");if(!tr)return;selectCity(tr.dataset.n);box.scrollIntoView({behavior:"smooth",block:"nearest"});});
@@ -383,8 +403,8 @@ $("mLC10").onclick=()=>setModel("LC10"); $("mLC20").onclick=()=>setModel("LC20")
 function setUnits(n){n=Math.max(1,Math.min(999,Math.round(+n||1)));st.units=n;$("units").value=n;update();}
 $("uMinus").onclick=()=>setUnits(st.units-1); $("uPlus").onclick=()=>setUnits(st.units+1);
 $("units").addEventListener("change",e=>setUnits(e.target.value));
-function syncSliders(){st.eta=+$("eta").value/100;st.loss=+$("loss").value/100;$("etaOut").textContent=(+$("eta").value).toFixed(1)+" %";$("lossOut").textContent=$("loss").value+" %";update();}
-$("eta").addEventListener("input",syncSliders); $("loss").addEventListener("input",syncSliders);
+function syncSliders(){st.eta=+$("eta").value/100;st.loss=+$("loss").value/100;st.fuel=$("fuel").value;$("cfCustom").hidden=st.fuel!=="custom";st.cf=st.fuel==="custom"?Math.max(0,+$("cfCustom").value||0):FUELS[st.fuel].f;$("cfOut").textContent=st.cf.toFixed(3);$("etaOut").textContent=(+$("eta").value).toFixed(1)+" %";$("lossOut").textContent=$("loss").value+" %";update();}
+$("eta").addEventListener("input",syncSliders); $("loss").addEventListener("input",syncSliders); $("fuel").addEventListener("change",syncSliders); $("cfCustom").addEventListener("input",syncSliders);
 new ResizeObserver(()=>resize()).observe(box);
 const mq=matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener&&mq.addEventListener("change",()=>{buildRaster();draw();});
 new MutationObserver(()=>{buildRaster();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
