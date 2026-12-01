@@ -56,6 +56,17 @@ COUNTRIES = {
         "note": "Best in the east and around Lake Kivu",
         "grid": "904 points, 0.05° grid",
     },
+    "ukraine": {
+        "name": "Ukraine",
+        "map": "maps/ukraine.html",
+        "outline": "assets/outlines/ukraine.svg",
+        "height": 2400,
+        "dni": "1,040 – 1,350",
+        "lc10": "7.9 – 10.3",
+        "lc20": "15.8 – 20.5",
+        "note": "Best on the Black Sea coast and in Crimea",
+        "grid": "1,295 points, 0.25° grid",
+    },
 }
 
 st.set_page_config(
