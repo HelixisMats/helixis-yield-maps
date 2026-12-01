@@ -67,6 +67,17 @@ COUNTRIES = {
         "note": "Best on the Black Sea coast and in Crimea",
         "grid": "1,295 points, 0.25° grid",
     },
+    "spain": {
+        "name": "Spain",
+        "map": "maps/spain.html",
+        "outline": "assets/outlines/spain.svg",
+        "height": 2600,
+        "dni": "1,370 – 2,100",
+        "lc10": "10.4 – 16.0",
+        "lc20": "20.8 – 32.0",
+        "note": "Best in Andalusia, Extremadura and the central plateau",
+        "grid": "930 points, 0.25° grid · mainland and Balearics",
+    },
 }
 
 st.set_page_config(

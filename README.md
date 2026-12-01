@@ -9,7 +9,7 @@ Har en användare bara tillgång till ett land hoppar appen över startsidan och
 | Fil | Vad den gör |
 |---|---|
 | `app.py` | Inloggning, startsida, kartsidor och listan över länder (`COUNTRIES`) |
-| `maps/italy.html`, `maps/rwanda.html`, `maps/ukraine.html` | Kartorna, med all DNI-data från Global Solar Atlas inbakad |
+| `maps/italy.html`, `maps/rwanda.html`, `maps/ukraine.html`, `maps/spain.html` | Kartorna, med all DNI-data från Global Solar Atlas inbakad |
 | `assets/outlines/` | Landkonturer till korten på startsidan |
 | `assets/` | Helixis logga (mörk, vit) och den blå symbolen |
 | `.streamlit/config.toml` | Helixis färger enligt stilguiden (#1444E2, #1A252C, #DFDADC) |
