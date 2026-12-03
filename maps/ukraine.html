@@ -12,7 +12,7 @@
   --line:#dfdadc; --sea:#e9edf6; --land-other:#f3f1f2; --border-other:#cfcacc; --italy-edge:#1a252c;
   --accent:#1444e2; --accent-soft:#e8edfc; --on-accent:#ffffff;
   --r0:#fff6d6; --r1:#fed581; --r2:#fecb02; --r3:#c99000; --r4:#6e4a00; --nodata:#dfdadc;
-  --bar:#1444e2; --pin:#1a252c; --pin-ring:#ffffff;
+  --bar:#1444e2; --ok:#1d7a46; --warn:#b3261e; --pin:#1a252c; --pin-ring:#ffffff;
   --f-display:"Suisse Intl","Inter","Helvetica Neue",Arial,sans-serif;
   --f-body:"Suisse Intl","Inter","Helvetica Neue",Arial,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
@@ -22,13 +22,13 @@
   --line:#33405f; --sea:#141d23; --land-other:#24313a; --border-other:#3a4752; --italy-edge:#f2f1f1;
   --accent:#6f8ff5; --accent-soft:#2a3a63; --on-accent:#0f1720;
   --r0:#3b2e06; --r1:#7a5c00; --r2:#c99000; --r3:#fecb02; --r4:#fff1b8; --nodata:#2c3840;
-  --bar:#6f8ff5; --pin:#ffffff; --pin-ring:#1a252c; color-scheme:dark}}
+  --bar:#6f8ff5; --ok:#5ccf8e; --warn:#f28b82; --pin:#ffffff; --pin-ring:#1a252c; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#1a252c; --panel:#222f4d; --ink:#f2f1f1; --ink-2:#c3c8d2; --ink-3:#8e97a8;
   --line:#33405f; --sea:#141d23; --land-other:#24313a; --border-other:#3a4752; --italy-edge:#f2f1f1;
   --accent:#6f8ff5; --accent-soft:#2a3a63; --on-accent:#0f1720;
   --r0:#3b2e06; --r1:#7a5c00; --r2:#c99000; --r3:#fecb02; --r4:#fff1b8; --nodata:#2c3840;
-  --bar:#6f8ff5; --pin:#ffffff; --pin-ring:#1a252c; color-scheme:dark}
+  --bar:#6f8ff5; --ok:#5ccf8e; --warn:#f28b82; --pin:#ffffff; --pin-ring:#1a252c; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
@@ -85,6 +85,22 @@ select{font:15px var(--f-body);padding:7px 10px;border:1px solid var(--line);bor
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .chart text{fill:var(--ink-3);font-family:var(--f-mono);font-size:10px}
 details.assume{border-top:1px solid var(--line);padding-top:12px}
+.badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#fed581;color:#1a252c;font-size:11.5px;font-weight:600;vertical-align:1px}
+.econ-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media (max-width:420px){.econ-grid{grid-template-columns:minmax(0,1fr)}}
+.persp{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.persp .t{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.persp .v{font-family:var(--f-mono);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+.persp .s{font-size:12.5px;color:var(--ink-3)}
+.persp .good{color:var(--ok,#1d7a46)} .persp .bad{color:var(--warn,#b3261e)}
+.capex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;margin-top:12px;font-size:14px}
+.capex span:nth-child(even){font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.capex .tot{font-weight:600;border-top:1px solid var(--line);padding-top:4px}
+.econ-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+@media (max-width:420px){.econ-in{grid-template-columns:minmax(0,1fr)}}
+.econ-in .sl{margin-top:8px}
+.src{font-size:12px;color:var(--ink-3);margin-top:10px}
+
 details.assume summary{cursor:pointer;font-weight:600;color:var(--ink-2);font-size:14px}
 .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-top:10px}
 .sl input[type=range]{width:100%;accent-color:var(--accent)}
@@ -205,6 +221,38 @@ footer b{color:var(--ink-2);font-weight:600}
           <span class="note">Used for CO₂e avoided. Factor in kg CO₂e per kWh of heat delivered; enter your own for grid electricity or another source.</span>
         </div>
       </details>
+
+      <details class="assume" id="econ">
+        <summary>Economics <span class="badge" id="exBadge">Example prices – not a quote</span></summary>
+        <div class="capex" id="capex"></div>
+        <div class="econ-grid" id="persp"></div>
+        <div class="chart" style="margin-top:14px">
+          <span class="lbl">Cumulative cash flow · EUR</span>
+          <svg id="cash" viewBox="0 0 520 170" role="img" aria-label="Cumulative cash flow over the project lifetime"></svg>
+        </div>
+        <div class="econ-in">
+          <div class="sl"><label for="ePrice">Product price per unit, EUR</label><output id="ePriceOut"></output>
+            <input type="number" id="ePrice" min="0" step="100" style="grid-column:1/-1"></div>
+          <div class="sl"><label for="eFixed">Fixed project cost, EUR</label><output id="eFixedOut"></output>
+            <input type="number" id="eFixed" min="0" step="500" style="grid-column:1/-1"></div>
+          <div class="sl"><label for="eInt">Integration, % of product</label><output id="eIntOut"></output>
+            <input type="range" id="eInt" min="0" max="150" step="5"></div>
+          <div class="sl"><label for="eGrant">Grant or subsidy</label><output id="eGrantOut"></output>
+            <input type="range" id="eGrant" min="0" max="70" step="5" value="0"></div>
+          <div class="sl"><label for="eFuel">Energy price, EUR per kWh</label><output id="eFuelOut"></output>
+            <input type="number" id="eFuel" min="0" max="2" step="0.001" style="grid-column:1/-1"></div>
+          <div class="sl"><label for="eEsc">Energy price rise per year</label><output id="eEscOut"></output>
+            <input type="range" id="eEsc" min="0" max="8" step="0.5" value="2"></div>
+          <div class="sl"><label for="eOm">Service and upkeep, % of cost per year</label><output id="eOmOut"></output>
+            <input type="range" id="eOm" min="0" max="5" step="0.5" value="1.5"></div>
+          <div class="sl"><label for="eLife">Lifetime</label><output id="eLifeOut"></output>
+            <input type="range" id="eLife" min="10" max="30" step="1" value="25"></div>
+          <div class="sl"><label for="eRate">Discount rate</label><output id="eRateOut"></output>
+            <input type="range" id="eRate" min="0" max="15" step="0.5" value="6"></div>
+        </div>
+        <div class="src" id="eSrc"></div>
+        <div class="src">Revenue is the fuel the collector replaces: heat × energy price ÷ boiler efficiency (gas and LPG 90 %, oil or diesel 85 %, coal 80 %). Before tax, without financing costs, depreciation or carbon credits. Product prices are examples until Helixis enters list prices.</div>
+      </details>
     </section>
   </div>
 
@@ -263,6 +311,11 @@ function sample(lat,lon){
   return best?best.slice(0,13):null;
 }
 
+// ---- pricing: one place to update ----
+// Example values until Helixis enters list prices. Set isExample:false to hide the badge.
+const PRICING={LC10:10000,LC20:18000,integrationPct:40,fixedEUR:0,isExample:true};
+const ECON={fuel:"gas",price:0.0458,src:"Naftogaz tariff for non-household consumers from 1 July 2026, UAH 26,300 per 1,000 m³ incl. VAT (Razumkov Centre, Ukraine’s energy sector in June 2026). Excl. VAT UAH 21,917, about 10.5 MWh per 1,000 m³ (gross), 50.52 UAH per EUR (Eurostat, October 2026): 0.0413 EUR per kWh gross, 0.0458 net."};
+const EFF={gas:0.90,oil:0.85,lpg:0.90,coal:0.80,custom:1};
 // ---- state ----
 const FUELS={gas:{label:"a natural gas boiler",f:0.224},oil:{label:"a heating oil or diesel boiler",f:0.314},lpg:{label:"an LPG boiler",f:0.252},coal:{label:"a coal boiler",f:0.426},custom:{label:"the heat source you entered",f:null}};
 const fmtT=t=>t<10?t.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}):Math.round(t).toLocaleString("en-US");
@@ -365,7 +418,57 @@ function update(){
   $("chartTitle").textContent=`Monthly output · ${st.units} × ${name} · MWh`;
   drawBars(months.map(m=>m*AP[st.model]*st.eta*(1-st.loss)*st.units));
   $("legTitle").textContent=`${name} · MWh per unit and year`;
-  ticks(); renderTable();
+  ticks(); renderTable(); renderEcon(tot);
+}
+const fmtEUR=v=>(v<0?"−":"")+"€"+Math.round(Math.abs(v)).toLocaleString("en-US");
+const eco={price:{LC10:PRICING.LC10,LC20:PRICING.LC20},fixed:PRICING.fixedEUR,int:PRICING.integrationPct/100,grant:0,fuelPrice:ECON.price,esc:0.02,om:0.015,life:25,rate:0.06};
+function cashflows(heat){
+  const product=eco.price[st.model]*st.units, integ=product*eco.int+eco.fixed, gross=product+integ, net=gross*(1-eco.grant);
+  const hc=eco.fuelPrice/EFF[st.fuel], sav1=heat*hc, om=gross*eco.om;
+  const cf=[-net]; for(let y=1;y<=eco.life;y++) cf.push(sav1*Math.pow(1+eco.esc,y-1)-om);
+  return {product,integ,gross,net,hc,sav1,om,cf};
+}
+const npv=(cf,r)=>cf.reduce((s,c,i)=>s+c/Math.pow(1+r,i),0);
+function irr(cf){let lo=-0.99,hi=1;if(npv(cf,lo)*npv(cf,hi)>0)return null;for(let i=0;i<100;i++){const m=(lo+hi)/2;(npv(cf,m)>0)?lo=m:hi=m;}return (lo+hi)/2;}
+function renderEcon(heat){
+  const E=cashflows(heat), cf=E.cf, r=eco.rate;
+  // payback: first year cumulative turns positive (interpolated)
+  let cum=cf[0], pb=null; for(let y=1;y<cf.length;y++){const prev=cum;cum+=cf[y];if(cum>=0&&pb===null){pb=y-1+(-prev)/cf[y];}}
+  const N=npv(cf,r), I=irr(cf);
+  let pvH=0,pvOm=0; for(let y=1;y<=eco.life;y++){pvH+=heat/Math.pow(1+r,y);pvOm+=E.om/Math.pow(1+r,y);}
+  const lcoh=(E.net+pvOm)/pvH*1000, today=E.hc*1000;
+  let pvHc=0; for(let y=1;y<=eco.life;y++) pvHc+=E.hc*Math.pow(1+eco.esc,y-1)*heat/Math.pow(1+r,y);
+  const levToday=pvHc/pvH*1000;
+  const tLife=heat*st.cf/1000*eco.life;
+  const pct=x=>(x*100).toLocaleString("en-US",{maximumFractionDigits:1})+" %";
+  const name=st.model==="LC10"?"LC10 HW":"LC20 HW";
+  $("capex").innerHTML=`<span>Product · ${st.units} × ${name}</span><span>${fmtEUR(E.product)}</span>`+
+    `<span>Integration · ${Math.round(eco.int*100)} %${eco.fixed?" + fixed":""}</span><span>${fmtEUR(E.integ)}</span>`+
+    (eco.grant?`<span>Grant · ${Math.round(eco.grant*100)} %</span><span>${fmtEUR(-E.gross*eco.grant)}</span>`:"")+
+    `<span class="tot">Project cost</span><span class="tot">${fmtEUR(E.net)}</span>`;
+  const P=(t,v,s,cls="")=>`<div class="persp"><span class="t">${t}</span><span class="v ${cls}">${v}</span><span class="s">${s}</span></div>`;
+  $("persp").innerHTML=
+    P("Customer · payback",pb===null?`> ${eco.life} yr`:pb.toLocaleString("en-US",{maximumFractionDigits:1})+" yr",`Saves ${fmtEUR(E.sav1)} in year 1, minus ${fmtEUR(E.om)} upkeep`,pb===null?"bad":"")+
+    P("Investor · NPV",fmtEUR(N),`IRR ${I===null?"n/a":pct(I)} · ${eco.life} yr at ${pct(r)}`,N>=0?"good":"bad")+
+    P("Cost of heat",`€${lcoh.toFixed(0)} / MWh`,`Solar heat, vs €${today.toFixed(0)} from ${st.fuel==="custom"?"the source you entered":"fuel"} today (€${levToday.toFixed(0)} averaged with price rise)`,lcoh<=levToday?"good":"bad")+
+    P("Climate",tLife>0?`€${Math.round(E.net/tLife).toLocaleString("en-US")} / t`:"–",`Investment per t CO₂e avoided · ${fmtT(tLife)} t over ${eco.life} yr`);
+  drawCash(cf,pb);
+}
+function drawCash(cf,pb){
+  const Wb=520,Hb=170,L=58,R=6,T=10,Bt=22; let c=0; const cum=cf.map(v=>c+=v);
+  let mn=Math.min(0,...cum), mx=Math.max(0,...cum); const pad=(mx-mn)*0.08||1; mn-=pad; mx+=pad;
+  const x=i=>L+(Wb-L-R)*i/(cf.length-1), y=v=>T+(Hb-T-Bt)*(mx-v)/(mx-mn);
+  let s="";
+  const step=Math.pow(10,Math.floor(Math.log10((mx-mn)/3))); const g=[1,2,2.5,5,10].map(m=>m*step).find(v=>(mx-mn)/v<=5);
+  for(let v=Math.ceil(mn/g)*g;v<=mx;v+=g){s+=`<line x1="${L}" x2="${Wb-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${Math.abs(v)>=1000?(v/1000).toLocaleString("en-US",{maximumFractionDigits:1})+"k":v}</text>`;}
+  s+=`<line x1="${L}" x2="${Wb-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink-3)"/>`;
+  const pts=cum.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  s+=`<polygon points="${x(0)},${y(0)} ${pts} ${x(cum.length-1)},${y(0)}" fill="var(--accent-soft)"/>`;
+  s+=`<polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  if(pb!==null){const px=x(pb);s+=`<line x1="${px}" x2="${px}" y1="${T}" y2="${Hb-Bt}" stroke="var(--ink-2)" stroke-dasharray="3 3"/><text x="${Math.min(px+4,Wb-60)}" y="${T+10}" style="fill:var(--ink-2)">payback</text>`;}
+  for(let i=0;i<cf.length;i+=5) s+=`<text x="${x(i)}" y="${Hb-6}" text-anchor="${i===cf.length-1?"end":i===0?"start":"middle"}">yr ${i}</text>`;
+  cum.forEach((v,i)=>{s+=`<rect x="${x(i)-6}" y="${T}" width="12" height="${Hb-T-Bt}" fill="transparent"><title>Year ${i}: ${fmtEUR(v)}</title></rect>`;});
+  $("cash").innerHTML=s;
 }
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of [1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p;}
 function drawBars(kwh){
@@ -405,10 +508,29 @@ $("uMinus").onclick=()=>setUnits(st.units-1); $("uPlus").onclick=()=>setUnits(st
 $("units").addEventListener("change",e=>setUnits(e.target.value));
 function syncSliders(){st.eta=+$("eta").value/100;st.loss=+$("loss").value/100;st.fuel=$("fuel").value;$("cfCustom").hidden=st.fuel!=="custom";st.cf=st.fuel==="custom"?Math.max(0,+$("cfCustom").value||0):FUELS[st.fuel].f;$("cfOut").textContent=st.cf.toFixed(3);$("etaOut").textContent=(+$("eta").value).toFixed(1)+" %";$("lossOut").textContent=$("loss").value+" %";update();}
 $("eta").addEventListener("input",syncSliders); $("loss").addEventListener("input",syncSliders); $("fuel").addEventListener("change",syncSliders); $("cfCustom").addEventListener("input",syncSliders);
+function syncEcon(){
+  eco.price[st.model]=Math.max(0,+$("ePrice").value||0); eco.fixed=Math.max(0,+$("eFixed").value||0);
+  eco.int=+$("eInt").value/100; eco.grant=+$("eGrant").value/100; eco.fuelPrice=Math.max(0,+$("eFuel").value||0);
+  eco.esc=+$("eEsc").value/100; eco.om=+$("eOm").value/100; eco.life=+$("eLife").value; eco.rate=+$("eRate").value/100;
+  $("eIntOut").textContent=$("eInt").value+" %"; $("eGrantOut").textContent=$("eGrant").value+" %"; $("eEscOut").textContent=$("eEsc").value+" %";
+  $("eOmOut").textContent=$("eOm").value+" %"; $("eLifeOut").textContent=$("eLife").value+" yr"; $("eRateOut").textContent=$("eRate").value+" %";
+  $("ePriceOut").textContent=st.model; $("eFixedOut").textContent=""; $("eFuelOut").textContent=st.fuel==="custom"?"of heat":"of fuel";
+  const stat=st.fuel===ECON.fuel&&Math.abs(eco.fuelPrice-ECON.price)<1e-9;
+  $("eSrc").innerHTML=stat?`<b>Energy price source.</b> ${ECON.src}`:`<b>Energy price.</b> Your own value${st.fuel===ECON.fuel?"":" for this fuel"}. The statistical price for this country is ${ECON.price.toFixed(4)} EUR per kWh of ${ECON.fuel==="gas"?"natural gas":"diesel"}: ${ECON.src}`;
+  $("exBadge").hidden=!PRICING.isExample;
+  update();
+}
+["ePrice","eFixed","eFuel"].forEach(id=>$(id).addEventListener("input",syncEcon));
+["eInt","eGrant","eEsc","eOm","eLife","eRate"].forEach(id=>$(id).addEventListener("input",syncEcon));
+$("ePrice").value=PRICING[st.model]; $("eFixed").value=PRICING.fixedEUR; $("eInt").value=PRICING.integrationPct; $("eFuel").value=ECON.price;
+$("fuel").addEventListener("change",()=>{if($("fuel").value===ECON.fuel){$("eFuel").value=ECON.price;}syncEcon();});
+$("mLC10").addEventListener("click",()=>{$("ePrice").value=eco.price.LC10;syncEcon();});
+$("mLC20").addEventListener("click",()=>{$("ePrice").value=eco.price.LC20;syncEcon();});
+$("fuel").value=ECON.fuel;
 new ResizeObserver(()=>resize()).observe(box);
 const mq=matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener&&mq.addEventListener("change",()=>{buildRaster();draw();});
 new MutationObserver(()=>{buildRaster();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-syncSliders();
+syncSliders(); syncEcon();
 </script>
 
 </body></html>

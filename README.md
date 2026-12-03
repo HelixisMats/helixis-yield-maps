@@ -8,8 +8,9 @@ Har en användare bara tillgång till ett land hoppar appen över startsidan och
 
 | Fil | Vad den gör |
 |---|---|
+| `set_prices.py` | Uppdaterar produktpriserna i alla kartor på en gång |
 | `app.py` | Inloggning, startsida, kartsidor och listan över länder (`COUNTRIES`) |
-| `maps/italy.html`, `maps/rwanda.html`, `maps/ukraine.html`, `maps/spain.html` | Kartorna, med all DNI-data från Global Solar Atlas inbakad |
+| `maps/italy.html`, `maps/rwanda.html`, `maps/ukraine.html`, `maps/spain.html`, `maps/kenya.html` | Kartorna, med all DNI-data från Global Solar Atlas inbakad |
 | `assets/outlines/` | Landkonturer till korten på startsidan |
 | `assets/` | Helixis logga (mörk, vit) och den blå symbolen |
 | `.streamlit/config.toml` | Helixis färger enligt stilguiden (#1444E2, #1A252C, #DFDADC) |
@@ -37,6 +38,26 @@ partner_rwanda = ["rwanda"]   # ser bara Rwanda
 - En användare som saknas under `[access]` ser inga kartor.
 - Tar du bort hela `[access]`-avsnittet ser alla användare alla länder.
 - Ändringar i Secrets gäller direkt, utan ny uppladdning.
+
+## Priser och ekonomi
+
+Varje karta har en hopfällbar sektion **Economics**. Projektkostnaden delas upp i produkt och integration, och intäkten är bränslet som solvärmen ersätter, med ett statistiskt energipris och källa per land:
+
+| Land | Bränsle | EUR per kWh bränsle | Källa |
+|---|---|---|---|
+| Italien | naturgas | 0,0832 | Eurostat nrg_pc_203, 2026-S1, 1 000–9 999 GJ/år, exkl. moms |
+| Spanien | naturgas | 0,0623 | Eurostat nrg_pc_203, 2026-S1, 1 000–9 999 GJ/år, exkl. moms |
+| Ukraina | naturgas | 0,0458 | Naftogaz tariff för företag från 1 juli 2026, exkl. moms |
+| Kenya | diesel | 0,139 | EPRA pumppris Nairobi 15 nov–14 dec 2026, exkl. 16 % moms |
+| Rwanda | diesel | 0,179 | RURA maxpris från 6 juni 2026 |
+
+Produktpriserna är **exempel** (LC10 10 000 EUR, LC20 18 000 EUR, integration 40 %) tills ni lägger in riktiga listpriser. Ändra alla kartor på en gång med:
+
+```
+python set_prices.py LC10=12500 LC20=22000 integration=35 fixed=5000 example=false
+```
+
+`example=false` tar bort märket "Example prices – not a quote". Alla värden går också att ändra direkt i kartan.
 
 ## Lägga till ett land
 
