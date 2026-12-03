@@ -33,9 +33,14 @@ LOCK_SECONDS = 60         # lock time after too many failed attempts
 # 74.5 % optical efficiency and no loop losses (10th / 50th / 90th
 # percentile of the country's grid points).
 # -------------------------------------------------
+# Regions group the countries on the start page and in [access]:
+# a user given ["africa"] sees every African country, also ones added later.
+REGIONS = {"europe": "Europe", "africa": "Africa"}
+
 COUNTRIES = {
     "italy": {
         "name": "Italy",
+        "region": "europe",
         "map": "maps/italy.html",
         "outline": "assets/outlines/italy.svg",
         "height": 4100,
@@ -47,6 +52,7 @@ COUNTRIES = {
     },
     "rwanda": {
         "name": "Rwanda",
+        "region": "africa",
         "map": "maps/rwanda.html",
         "outline": "assets/outlines/rwanda.svg",
         "height": 3400,
@@ -58,6 +64,7 @@ COUNTRIES = {
     },
     "ukraine": {
         "name": "Ukraine",
+        "region": "europe",
         "map": "maps/ukraine.html",
         "outline": "assets/outlines/ukraine.svg",
         "height": 3870,
@@ -69,6 +76,7 @@ COUNTRIES = {
     },
     "spain": {
         "name": "Spain",
+        "region": "europe",
         "map": "maps/spain.html",
         "outline": "assets/outlines/spain.svg",
         "height": 4050,
@@ -80,12 +88,13 @@ COUNTRIES = {
     },
     "kenya": {
         "name": "Kenya",
+        "region": "africa",
         "map": "maps/kenya.html",
         "outline": "assets/outlines/kenya.svg",
         "height": 3440,
-        "dni": "1,090 – 2,310",
-        "lc10": "8.3 – 17.6",
-        "lc20": "16.5 – 35.1",
+        "dni": "1,440 – 2,020",
+        "lc10": "11.0 – 15.3",
+        "lc20": "21.9 – 30.7",
         "note": "Best in the dry north and on the Laikipia plateau",
         "grid": "820 points, 0.25° grid",
     },
@@ -137,6 +146,8 @@ html, body, .stApp, input, button, textarea, select {
 .hx-title { font-weight: 300; font-size: clamp(34px, 4.4vw, 48px); line-height: 1.05;
   letter-spacing: -0.02em; color: #1A252C; margin: 18px 0 6px; }
 .hx-sub { color: #4B5560; font-size: 16px; max-width: 62ch; margin: 0 0 22px; }
+.hx-region { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  color: #1444E2; border-bottom: 1px solid #DFDADC; padding-bottom: 6px; margin: 18px 0 14px; }
 .hx-card { background: #1A252C; color: #F2F1F1; border-radius: 14px; padding: 22px 24px 20px; margin-bottom: 10px;
   display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 6px 16px; }
 .hx-card h2 { font-weight: 300; font-size: 34px; letter-spacing: -0.02em; margin: 0; color: #F2F1F1; padding: 0; }
@@ -171,7 +182,8 @@ def allowed_countries(user: str) -> list:
     """Country keys this user may open.
 
     No [access] section in the secrets: everyone sees every country.
-    With an [access] section: only what is listed for the user; ["*"] means all.
+    With an [access] section: only what is listed for the user. Entries can be
+    country keys ("italy"), region keys ("africa", "europe") or "*" for all.
     """
     try:
         access = dict(st.secrets["access"])
@@ -185,7 +197,7 @@ def allowed_countries(user: str) -> list:
     wanted = [str(w).strip().lower() for w in wanted]
     if "*" in wanted or "all" in wanted:
         return list(COUNTRIES)
-    return [k for k in COUNTRIES if k in wanted]
+    return [k for k, c in COUNTRIES.items() if k in wanted or c["region"] in wanted]
 
 
 def _try_login() -> None:
@@ -294,6 +306,20 @@ def start_page(keys: list) -> None:
         "country, per unit and year.</p>",
         unsafe_allow_html=True,
     )
+    groups = [(r, [k for k in keys if COUNTRIES[k]["region"] == r]) for r in REGIONS]
+    groups = [(r, ks) for r, ks in groups if ks]
+    for region, region_keys in groups:
+        if len(groups) > 1:
+            st.markdown(f'<div class="hx-region">{REGIONS[region]}</div>', unsafe_allow_html=True)
+        _cards(region_keys)
+    st.markdown(
+        '<div class="hx-foot">Range = 10th to 90th percentile of the grid points, 74.5 % optical '
+        "efficiency, no loop losses. Each map lets you change these assumptions.</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _cards(keys: list) -> None:
     cols = st.columns(2, gap="medium")
     for i, key in enumerate(keys):
         c = COUNTRIES[key]
@@ -317,11 +343,6 @@ def start_page(keys: list) -> None:
             st.button(f"Open {c['name']} map", key=f"open_{key}", type="primary",
                       on_click=open_country, args=(key,), use_container_width=True)
             st.write("")
-    st.markdown(
-        '<div class="hx-foot">Range = 10th to 90th percentile of the grid points, 74.5 % optical '
-        "efficiency, no loop losses. Each map lets you change these assumptions.</div>",
-        unsafe_allow_html=True,
-    )
 
 
 def map_page(key: str, show_back: bool) -> None:

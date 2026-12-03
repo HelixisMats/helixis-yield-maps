@@ -27,14 +27,18 @@ Allt styrs i appens **Secrets** på Streamlit Cloud (Settings → Secrets):
 admin = "ett-långt-eget-lösenord"
 partner_italia = "ett-annat-lösenord"
 partner_rwanda = "ett-tredje-lösenord"
+partner_africa = "ett-fjärde-lösenord"
 
 [access]
 admin = ["*"]                 # ser alla länder
 partner_italia = ["italy"]    # ser bara Italien
 partner_rwanda = ["rwanda"]   # ser bara Rwanda
+partner_africa = ["africa"]   # ser alla länder i Afrika
 ```
 
 - `["*"]` betyder alla länder, även länder som läggs till senare.
+- `["africa"]` eller `["europe"]` ger alla länder i regionen, även de som läggs till senare. Regioner och länder kan blandas, till exempel `["africa", "spain"]`.
+- Europa: Italien, Spanien, Ukraina. Afrika: Rwanda, Kenya. Regionen anges med `"region"` i `COUNTRIES` i `app.py`.
 - En användare som saknas under `[access]` ser inga kartor.
 - Tar du bort hela `[access]`-avsnittet ser alla användare alla länder.
 - Ändringar i Secrets gäller direkt, utan ny uppladdning.
@@ -66,7 +70,7 @@ Be Claude göra en karta för landet. Det som behövs är:
 1. en kartfil i `maps/`, till exempel `maps/kenya.html`
 2. en kontur i `assets/outlines/`, till exempel `assets/outlines/kenya.svg`
 3. ett nytt block i listan `COUNTRIES` i `app.py`
-4. landets nyckel (`kenya`) under `[access]` för de användare som ska se det
+4. landets region (`"region": "africa"`) i blocket, och landets nyckel under `[access]` för användare som inte redan har regionen
 
 ## Publicera på Streamlit Cloud
 
