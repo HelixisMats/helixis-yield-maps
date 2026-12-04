@@ -178,6 +178,13 @@ def _passwords() -> dict:
         return {}
 
 
+# Other spellings accepted in [access] (Swedish names, English names, regions).
+ALIASES = {
+    "italien": "italy", "spanien": "spain", "ukraina": "ukraine",
+    "afrika": "africa", "europa": "europe",
+}
+
+
 def allowed_countries(user: str) -> list:
     """Country keys this user may open.
 
@@ -193,9 +200,9 @@ def allowed_countries(user: str) -> list:
     if wanted is None:
         return []
     if isinstance(wanted, str):
-        wanted = [wanted]
-    wanted = [str(w).strip().lower() for w in wanted]
-    if "*" in wanted or "all" in wanted:
+        wanted = wanted.split(",")
+    wanted = {ALIASES.get(w, w) for w in (str(x).strip().lower() for x in wanted)}
+    if "*" in wanted or "all" in wanted or "alla" in wanted:
         return list(COUNTRIES)
     return [k for k, c in COUNTRIES.items() if k in wanted or c["region"] in wanted]
 
